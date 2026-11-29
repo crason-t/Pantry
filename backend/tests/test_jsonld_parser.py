@@ -1,8 +1,9 @@
 """Tests for schema.org JSON-LD recipe extraction.
 
-This is the no-LLM half of URL ingestion: when it succeeds the pipeline skips
-the Claude call entirely, so its edge cases (recipe sites nest their markup in
-wildly different ways) directly control cost and latency.
+This is the cheap half of URL ingestion: when it succeeds the pipeline skips
+full Claude extraction (only a small ingredient-split call follows), so its
+edge cases (recipe sites nest their markup in wildly different ways) directly
+control cost and latency.
 """
 
 import json
@@ -53,7 +54,7 @@ class TestWellFormedRecipe:
         assert recipe.cook_time == "45m"
         assert recipe.total_time == "1h"
 
-    def test_maps_ingredients_preserving_raw_text(self):
+    def test_maps_ingredients_as_unsplit_source_lines(self):
         recipe = parse_jsonld_recipe(html_with_jsonld(COMPLETE_RECIPE))
 
         assert [i.name for i in recipe.ingredients] == [
@@ -61,10 +62,16 @@ class TestWellFormedRecipe:
             "2 tbsp olive oil",
             "1 tsp smoked paprika",
         ]
-        # JSON-LD gives one unsplit string, so raw_text mirrors name and the
-        # quantity/unit split is left for downstream (Claude) enrichment.
+        # The parser stays pure: JSON-LD gives one unsplit string per line, so
+        # raw_text carries the source line verbatim -- the pipeline's
+        # ingredient-split step reads raw_text and fills quantity/unit/
+        # colloquial_quantity (see test_ingredient_split.py). Until then,
+        # name holds the whole line, which is also the split's fallback.
         assert all(i.raw_text == i.name for i in recipe.ingredients)
-        assert all(i.quantity is None and i.unit is None for i in recipe.ingredients)
+        assert all(
+            i.quantity is None and i.unit is None and i.colloquial_quantity is None
+            for i in recipe.ingredients
+        )
 
     def test_maps_steps_in_source_order(self):
         recipe = parse_jsonld_recipe(html_with_jsonld(COMPLETE_RECIPE))

@@ -1,13 +1,15 @@
 """Tests for the ingestion pipeline's routing decision.
 
-Both ingestion paths converge on `ParsedRecipe`, but only one of them costs an
-LLM call. The rule (docs/MVP.md): URL ingestion uses JSON-LD when it yields a
-*complete* recipe and falls back to Claude otherwise; pasted text always goes
-to Claude. These tests pin that decision down -- a regression here is silent,
-showing up only as a surprise API bill or a needlessly empty recipe.
+Both ingestion paths converge on `ParsedRecipe`, but only one of them costs a
+full-recipe LLM extraction. The rule (docs/MVP.md): URL ingestion uses JSON-LD
+when it yields a *complete* recipe (plus a small ingredient-split call, covered
+in test_ingredient_split.py) and falls back to full Claude extraction
+otherwise; pasted text always goes to full extraction. These tests pin that
+decision down -- a regression here is silent, showing up only as a surprise
+API bill or a needlessly empty recipe.
 
 The real `parse_jsonld_recipe` runs against real HTML here; only the network
-fetch and the Claude call are stubbed.
+fetch and the Claude calls are stubbed.
 """
 
 import json
@@ -47,6 +49,17 @@ def claude(monkeypatch) -> ClaudeSpy:
     return spy
 
 
+@pytest.fixture(autouse=True)
+def passthrough_split(monkeypatch):
+    """Stub the JSON-LD ingredient split so routing tests never reach the
+    network; it echoes the lines back unsplit."""
+    monkeypatch.setattr(
+        pipeline,
+        "split_ingredients_with_claude",
+        lambda lines: [ParsedIngredient(name=line, raw_text=line) for line in lines],
+    )
+
+
 @pytest.fixture
 def serve_html(monkeypatch):
     """Make `fetch_html` return a fixed page instead of hitting the network."""
@@ -58,7 +71,7 @@ def serve_html(monkeypatch):
 
 
 class TestUrlIngestionUsesJsonld:
-    def test_complete_jsonld_skips_the_claude_call(self, claude, serve_html):
+    def test_complete_jsonld_skips_full_claude_extraction(self, claude, serve_html):
         serve_html(html_with_jsonld(COMPLETE_RECIPE))
 
         recipe = pipeline.ingest_from_url("https://example.com/chicken")

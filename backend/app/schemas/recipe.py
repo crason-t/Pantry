@@ -15,6 +15,23 @@ class ParsedIngredient(BaseModel):
     component: str | None = None
 
 
+class IngredientSplit(BaseModel):
+    """One JSON-LD ingredient line split into the same fields Claude
+    extraction fills. `index` is the input line's position, so the pipeline
+    can check the split lines up 1:1 before trusting it."""
+
+    index: int
+    quantity: str | None = None
+    unit: str | None = None
+    colloquial_quantity: str | None = None
+    name: str
+    notes: str | None = None
+
+
+class IngredientSplitResult(BaseModel):
+    ingredients: list[IngredientSplit]
+
+
 class ParsedStep(BaseModel):
     instruction: str
 
