@@ -63,7 +63,7 @@ The backend is meant to stay a clean, reusable JSON API — not entangled with t
 ### Recipe ingestion pipeline
 
 Two ingestion paths converge on one internal `ParsedRecipe` schema before persistence:
-- **URL**: fetch the page → check for embedded schema.org JSON-LD `Recipe` data (reliable, no LLM needed) → fall back to a Claude structured-output extraction call if JSON-LD is absent or incomplete.
+- **URL**: fetch the page → check for embedded schema.org JSON-LD `Recipe` data (title, steps, times and yield used as-is; ingredient lines go through one small Claude call to split out quantity/unit, keeping the unsplit lines if that call fails) → fall back to a Claude structured-output extraction call if JSON-LD is absent or incomplete.
 - **Pasted text**: always goes through the Claude extraction call (no structured markup to check).
 
 ### Data model
