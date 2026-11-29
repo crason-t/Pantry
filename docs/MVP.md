@@ -71,6 +71,7 @@ work, not part of this build.
 | Database | PostgreSQL via Docker Compose | Trivial to run locally; JSONB for flexible fields; avoids a migration the moment this becomes multi-user |
 | Auth | Rolled JWT auth (bcrypt + python-jose + OAuth2PasswordBearer) | Wanted real login built now; rolling it is ~half a day and keeps everything transparent, no external account/dependency. Uses `bcrypt` directly rather than `passlib` — passlib 1.7.4 is unmaintained and breaks against `bcrypt` 5.x |
 | LLM | Anthropic Claude API, `anthropic` Python SDK, default model `claude-opus-5` (configurable via `CLAUDE_MODEL`) | Structured outputs (`output_config.format`) fit recipe parsing well |
+| JSON-LD ingredient lines | Split via a small Claude structured-output call (ingredient lines only), falling back to the unsplit line on failure | JSON-LD `recipeIngredient` is one unsplit string per line, in formats a regex can't reliably handle ("2 cups flour" vs. "Ground chicken, 450 g"); without the split, URL imports — the common path — stored null quantity/unit and couldn't scale (#16) |
 
 These are defaults, not locked in — revisit if e.g. SQLite (simpler, single-user)
 or a hosted auth provider (Clerk, faster + built-in RN SDK) turn out to fit
@@ -132,17 +133,37 @@ reference knowledge rather than a per-recipe generation, so it's seeded once
 services/ingestion/
 ├── url_fetcher.py      # httpx GET with timeout + UA header → raw HTML
 ├── jsonld_parser.py    # scan <script type="application/ld+json"> for
-│                       # schema.org Recipe data — no LLM needed when present
-├── claude_extractor.py # Claude call (output_config.format / json_schema) to
-│                       # extract a ParsedRecipe when JSON-LD is absent or
-│                       # incomplete; also the only path for pasted raw text
-└── pipeline.py         # ingest_from_url(url): fetch → try jsonld → fallback
+│                       # schema.org Recipe data — pure, no LLM; ingredients
+│                       # come out as unsplit lines (name = raw_text)
+├── claude_extractor.py # Claude calls (output_config.format / json_schema):
+│                       # - extract a ParsedRecipe when JSON-LD is absent or
+│                       #   incomplete; also the only path for pasted raw text
+│                       # - split JSON-LD ingredient lines into
+│                       #   quantity/unit/colloquial_quantity/notes/name
+└── pipeline.py         # ingest_from_url(url): fetch → try jsonld (+ split
+                         #   ingredient lines) → else full Claude extraction
                          # ingest_from_text(text): always goes through Claude
 ```
 
 Both paths converge on one internal `ParsedRecipe` Pydantic schema before
 persistence, so downstream logic never needs to know which path produced the
 data.
+
+The JSON-LD path is not entirely LLM-free: title, servings, times and steps
+come straight from the markup, but `recipeIngredient` is one unsplit string
+per line (and sites disagree on format — "2 cups all-purpose flour" vs.
+"Ground chicken, 450 g"), so the pipeline sends just those lines through a
+small structured-output Claude call that fills
+`quantity`/`unit`/`colloquial_quantity`/`notes`/`name` using the same field
+conventions as full extraction (both prompts share one guidance string).
+`raw_text` always stays the original source line. The split must line up
+1:1 with the source list (each returned entry carries its input index); if
+the call fails, times out, or returns a mismatched list, the failure is
+logged and the recipe keeps the unsplit lines (`name` = raw line, quantity
+fields null) rather than failing the ingestion. It uses the same shared
+client, `CLAUDE_MODEL`, and grammar-compilation-timeout retry as extraction.
+JSON-LD carries no ingredient sub-headings, so `component` stays null on
+this path.
 
 Recipe recommendation (`services/recommendations.py`, `POST
 /recipes/recommend`) is a third producer of `ParsedRecipe`: instead of
