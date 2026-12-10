@@ -144,6 +144,15 @@ Both paths converge on one internal `ParsedRecipe` Pydantic schema before
 persistence, so downstream logic never needs to know which path produced the
 data.
 
+**Ingestion instructions** (PANTRY-31): `POST /recipes/ingest` takes an
+optional `instructions` string (max 1000 chars), e.g. "only the lamb
+meatballs". It is passed to the Claude extraction prompt inside
+`<user_instructions>` tags. Because JSON-LD can only return the whole
+published recipe, a URL ingestion that carries instructions always goes
+through Claude, even when complete JSON-LD is present. Blank instructions
+count as none, so the no-LLM JSON-LD path is unchanged. The instructions
+aren't persisted on the recipe.
+
 Recipe recommendation (`services/recommendations.py`, `POST
 /recipes/recommend`) is a third producer of `ParsedRecipe`: instead of
 parsing a source, Claude generates a new recipe from the titles/ingredients

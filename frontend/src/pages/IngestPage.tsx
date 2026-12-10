@@ -8,6 +8,7 @@ export function IngestPage() {
   const [mode, setMode] = useState<"url" | "text" | "recommend">("url");
   const [url, setUrl] = useState("");
   const [text, setText] = useState("");
+  const [instructions, setInstructions] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -19,10 +20,12 @@ export function IngestPage() {
       const recipe =
         mode === "recommend"
           ? await apiPostJson<Recipe>("/recipes/recommend", {})
-          : await apiPostJson<Recipe>(
-              "/recipes/ingest",
-              mode === "url" ? { url } : { text },
-            );
+          : await apiPostJson<Recipe>("/recipes/ingest", {
+              ...(mode === "url" ? { url } : { text }),
+              ...(instructions.trim()
+                ? { instructions: instructions.trim() }
+                : {}),
+            });
       navigate(`/recipes/${recipe.id}`);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Something went wrong");
@@ -82,7 +85,24 @@ export function IngestPage() {
               required
             />
           </label>
-        ) : (
+        ) : null}
+        {mode !== "recommend" && (
+          <label>
+            Instructions (optional)
+            <textarea
+              value={instructions}
+              onChange={(e) => setInstructions(e.target.value)}
+              rows={3}
+              maxLength={1000}
+              placeholder="e.g. Only the lamb meatballs. Skip the sauce and the bowl."
+            />
+            <span className="field-hint">
+              Tell Pantry what to keep or change, like just one part of the
+              recipe.
+            </span>
+          </label>
+        )}
+        {mode === "recommend" && (
           <p>
             Pantry will look at the recipes saved in your cookbook and suggest
             a new recipe to match those tastes. No input needed — just hit the

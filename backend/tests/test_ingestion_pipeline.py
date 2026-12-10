@@ -30,9 +30,11 @@ class ClaudeSpy:
 
     def __init__(self):
         self.calls: list[str] = []
+        self.instructions: list[str | None] = []
 
-    def __call__(self, text: str) -> ParsedRecipe:
+    def __call__(self, text: str, instructions: str | None = None) -> ParsedRecipe:
         self.calls.append(text)
+        self.instructions.append(instructions)
         return CLAUDE_RESULT
 
     @property
@@ -153,3 +155,52 @@ class TestTextIngestion:
         monkeypatch.setattr(pipeline, "fetch_html", explode)
 
         assert pipeline.ingest_from_text("Chicken thighs.") == CLAUDE_RESULT
+
+
+class TestIngestionInstructions:
+    """User instructions ("only the lamb meatballs") can only be honored by
+    Claude: JSON-LD returns the whole published recipe, so a URL with
+    instructions must skip the JSON-LD shortcut."""
+
+    def test_url_with_instructions_skips_jsonld_and_calls_claude(self, claude, serve_html):
+        page = html_with_jsonld(COMPLETE_RECIPE)
+        serve_html(page)
+
+        recipe = pipeline.ingest_from_url(
+            "https://example.com/chicken", instructions="Only the marinade"
+        )
+
+        assert claude.calls == [page]
+        assert claude.instructions == ["Only the marinade"]
+        assert recipe == CLAUDE_RESULT
+
+    def test_url_fallback_passes_instructions_through(self, claude, serve_html):
+        serve_html("<html><body><h1>Chicken</h1></body></html>")
+
+        pipeline.ingest_from_url("https://example.com/chicken", instructions="Just the sauce")
+
+        assert claude.instructions == ["Just the sauce"]
+
+    def test_text_ingestion_passes_instructions_through(self, claude):
+        pipeline.ingest_from_text("Chicken thighs. Roast at 425F.", instructions="Halve it")
+
+        assert claude.instructions == ["Halve it"]
+
+    def test_instructions_are_trimmed(self, claude):
+        pipeline.ingest_from_text("Chicken thighs.", instructions="  Just the sauce \n")
+
+        assert claude.instructions == ["Just the sauce"]
+
+    @pytest.mark.parametrize("blank", ["", "   ", "\n\t"])
+    def test_blank_instructions_keep_the_jsonld_shortcut(self, claude, serve_html, blank):
+        serve_html(html_with_jsonld(COMPLETE_RECIPE))
+
+        recipe = pipeline.ingest_from_url("https://example.com/chicken", instructions=blank)
+
+        assert not claude.called
+        assert recipe.title == "Sheet-Pan Chicken Thighs"
+
+    def test_no_instructions_reach_claude_as_none(self, claude):
+        pipeline.ingest_from_text("Chicken thighs.", instructions="   ")
+
+        assert claude.instructions == [None]

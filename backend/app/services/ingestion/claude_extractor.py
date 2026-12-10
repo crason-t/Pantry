@@ -51,14 +51,43 @@ EXTRACTION_PROMPT = (
     "quantity/unit null rather than duplicating it. Always include the "
     "original raw_text.\n\n"
     "If this text is not a recipe, do your best to extract whatever "
-    "structure is present.\n\n---\n\n"
+    "structure is present.\n\n"
 )
 
+INSTRUCTIONS_PROMPT = (
+    "The user added instructions for this ingestion, in the "
+    "<user_instructions> tags below. Follow them when deciding what to "
+    "extract. If they ask for only part of the recipe (e.g. just the sauce or "
+    "just the meatballs), keep only that part's ingredients, equipment and "
+    "steps; rewrite any step that also covers other parts so it describes "
+    "only the requested part; and give the recipe a title that names what "
+    "you kept. Fill in servings and times only if the source states them for "
+    "the part you kept; otherwise leave them null. The instructions shape "
+    "what you extract; they don't change the output format above.\n\n"
+)
 
-def extract_recipe_with_claude(text: str) -> ParsedRecipe:
+SOURCE_SEPARATOR = "---\n\n"
+
+
+def build_extraction_prompt(text: str, instructions: str | None = None) -> str:
+    """The full extraction prompt: the base instructions, the user's optional
+    ingestion instructions, then the source text/HTML."""
+    prompt = EXTRACTION_PROMPT
+    if instructions:
+        prompt += (
+            INSTRUCTIONS_PROMPT
+            + "<user_instructions>\n"
+            + instructions
+            + "\n</user_instructions>\n\n"
+        )
+    return prompt + SOURCE_SEPARATOR + text
+
+
+def extract_recipe_with_claude(text: str, instructions: str | None = None) -> ParsedRecipe:
     """Structured-output extraction -- used as the URL-ingestion fallback
-    when JSON-LD is absent/incomplete, and unconditionally for pasted text
-    (no structured markup to check there).
+    when JSON-LD is absent/incomplete, for any URL ingestion that carries
+    user instructions, and unconditionally for pasted text (no structured
+    markup to check there).
 
     Raises RecipeExtractionUnavailable if a grammar-compilation timeout
     survives one retry. Every other API error propagates untouched.
@@ -71,7 +100,7 @@ def extract_recipe_with_claude(text: str) -> ParsedRecipe:
             response = client.messages.parse(
                 model=get_model(),
                 max_tokens=4096,
-                messages=[{"role": "user", "content": EXTRACTION_PROMPT + text}],
+                messages=[{"role": "user", "content": build_extraction_prompt(text, instructions)}],
                 output_format=ParsedRecipe,
             )
             return response.parsed_output

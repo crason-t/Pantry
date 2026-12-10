@@ -13,6 +13,12 @@ label {
   gap: 4px;
 }
 
+.field-hint {
+  font-size: 0.85em;
+  font-weight: normal;
+  opacity: 0.75;
+}
+
 .mode-toggle {
   display: flex;
   justify-content: center;

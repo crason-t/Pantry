@@ -1,7 +1,7 @@
 import logging
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session, selectinload
 
 from app.api.deps import get_current_user, get_db
@@ -29,6 +29,8 @@ router = APIRouter(prefix="/recipes", tags=["recipes"])
 class IngestRequest(BaseModel):
     url: str | None = None
     text: str | None = None
+    # Optional guidance for the extraction, e.g. "only the lamb meatballs".
+    instructions: str | None = Field(default=None, max_length=1000)
 
 
 def _get_recipe_or_404(db: Session, recipe_id: int) -> Recipe:
@@ -59,10 +61,10 @@ def ingest_recipe(
 
     try:
         if payload.url:
-            parsed = ingest_from_url(payload.url)
+            parsed = ingest_from_url(payload.url, instructions=payload.instructions)
             recipe = persist_parsed_recipe(db, parsed, current_user.id, source_url=payload.url)
         else:
-            parsed = ingest_from_text(payload.text)
+            parsed = ingest_from_text(payload.text, instructions=payload.instructions)
             recipe = persist_parsed_recipe(db, parsed, current_user.id, raw_source_text=payload.text)
     except RecipeExtractionUnavailable as err:
         # Transient -- the caller should retry rather than see a bare 500.
