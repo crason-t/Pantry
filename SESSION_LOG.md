@@ -1,49 +1,66 @@
 # Pantry — Session Log
 
-## Current State (as of 2026-07-29, late night)
+## Current State (as of 2026-12-09)
 
-Carson's standing punch-list lives in `docs/Carson's Notes.md` (off-limits
-to edit). Item 4 (design system) is now actively in flight: Carson supplied
-the "Organic" branding schema at `resources/Pantry app branding schema/`
-and the work is split across the **Branding** milestone (GitHub milestone
-9 / board epic 8) as #34 (typography) + #35 (colors).
-
-- **Open PRs:** #37 (brand colors, ready for review — this session),
-  #36 (Caprasimo/Figtree typography, draft — parallel session; its branch
-  also checks in `resources/`), #33 (session-log update for the earlier
-  start-session/tracker session, draft). Master is `c4cb930`.
-- **PANTRY-17 / #35 / PR #37 (this session):** frontend fully recolored to
-  the Organic schema — full token set + ramps in
-  `frontend/src/index.css:1-96`, legacy app vars repointed at schema
-  tokens, dark mode derived from the neutral ramp (accent lifted to
-  accent-400), hardcoded greens/ambers/reds in `App.css` remapped to ramp
-  steps, bare-anchor rule added (auth-page links rendered UA blue).
-  Build+lint clean; verified in Chrome light+dark by pantry-ui-verify
-  (zero purple remnants). Board ticket `in_review`.
-- **Dev-server / port state (important):** backend CORS allows ONLY origin
-  `http://localhost:5173` (`backend/app/main.py:12`), so worktree frontend
-  builds must be served on 5173 to test login. Right now **5173 serves the
-  pantry-17-brand-colors worktree preview** (Carson reviewed and approved
-  it); the main checkout's vite is stopped. After #37 merges, restart the
-  main frontend on 5173. Ticket board on 5180; Carson's ad hoc
-  recipe-customization servers on 8001/5175.
-- `pantry-worktrees/recipe-customization` still carries its deliberate
-  uncommitted CORS tweak (adds `localhost:5175`) for Carson's ad hoc
-  servers — leave as is; tear down whenever done (PR long merged).
-- **Close candidates still open from last session:** #1, #12, #17, #23
-  (see previous entry for milestone-release implications). #35 will
-  auto-close when #37 merges ("Closes #35" in the PR body).
-- Follow-ups without tickets yet: favicon still uses the old purple mark
-  (asset redesign — graphic-design skill); Chrome autofill tints inputs
-  pale blue (cosmetic); custom-ingredient substitution error state (from
-  last session); PROJECT_PLAN.md has no Branding-milestone section.
+- **Master:** `4cec906` (PR #51 CI + ingestion tests merged; #52
+  grammar-timeout retry merged).
+- **Pushed, no PR yet:** branch `pantry-31-ingestion-instructions` —
+  #56 (optional ingestion instructions, board PANTRY-31, `in_progress`)
+  and #57 (SANDBOX label in capsules). Open a PR → move PANTRY-31 to
+  `in_review`.
+- **Open PR from another session:** #55 (JSON-LD quantity/unit split,
+  branch `worktree-pantry-8-jsonld-qty`). It touches `pipeline.py`, which
+  #56 also changes — expect a small conflict in `ingest_from_url`.
+- **Main checkout on Carson's Mac** is still on the merged
+  `worktree-pantry-testing-ci` branch, with this session's changes
+  uncommitted (they were rebuilt on the new branch from master). Switch it
+  to the new branch: `git stash && git fetch && git switch
+  pantry-31-ingestion-instructions && git stash drop`.
+- **Running locally:** Pantry dev (5173/8000), ticket board (5180/8010),
+  capsule-2 (5102/8102) serving the main checkout. Launchers in
+  `.pantry-env/` (gitignored): `start-pantry.command`,
+  `start-ticket-tracker.command`, `capsule-2-up.command`.
+- **Dev machine is now Carson's Mac** (`~/Claude/Projects/Pantry`); the
+  frontend is Vite + React on 5173.
 - Untracked by design in main checkout: `docs/Carson's Notes.md`,
-  `.claude/worktrees/`, and `resources/` (the latter lands via PR #36).
-- No automated tests anywhere — unchanged open decision.
+  `Pantry/` (Obsidian vault), `scripts/run-pantry.sh` (Carson's local
+  launcher, not yet committed).
+- All five `.claude/worktrees/*` entries plus
+  `pantry-worktrees/recipe-customization` show as prunable (#47).
 
 ---
 
 ## History
+
+### 2026-12-09 (PANTRY-31 ingestion instructions + capsule SANDBOX label)
+**Did:**
+- #56 / PANTRY-31: optional Instructions field on the ingest page
+  (`frontend/src/pages/IngestPage.tsx`) → `instructions` on `POST
+  /recipes/ingest` (`backend/app/api/routes/recipes.py`) → passed to the
+  extraction prompt via `build_extraction_prompt`
+  (`backend/app/services/ingestion/claude_extractor.py`). URLs with
+  instructions skip JSON-LD (`pipeline.py`). New tests in
+  `tests/test_ingestion_pipeline.py` and `tests/test_claude_extractor.py`.
+  Verified against Cookwell's spicy lamb meatball bowl with "Only the lamb
+  meatballs": 7 meatball ingredients and 4 meatball-only steps.
+- #57: large "SANDBOX" label top-left in capsule envs
+  (`SandboxLabel` in `frontend/src/components/EnvBadge.tsx`).
+- Brought up the dev stack, ticket board and capsule-2 on the Mac via
+  double-click launchers in `.pantry-env/`.
+
+**Decisions:**
+- Instructions aren't persisted on the recipe (no migration).
+- Instructed URL ingestion sends Claude the full page HTML (keeps
+  ingredient sub-headings) rather than the JSON-LD.
+- SANDBOX label shows for `capsule-*` only, not Silver (staging).
+
+**Next:**
+- Open a PR for `pantry-31-ingestion-instructions`; move PANTRY-31 to
+  `in_review`. Rebase whichever of #55 / this branch merges second.
+
+**Open questions / blockers:**
+- Claude's built-in browser pane can't call a localhost API on another
+  port, so login and the ticket board fail there. Test in a real browser.
 
 ### 2026-07-29 (late night — PANTRY-17 brand colors)
 **Did:**
