@@ -16,6 +16,8 @@ class ParsedIngredient(BaseModel):
 
 
 class ParsedStep(BaseModel):
+    # Short imperative label for the step, e.g. "Brown the meatballs".
+    title: str | None = None
     instruction: str
 
 
@@ -52,6 +54,7 @@ class StepRead(BaseModel):
 
     id: int
     position: int
+    title: str | None = None
     instruction: str
 
 

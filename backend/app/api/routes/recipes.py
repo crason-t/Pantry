@@ -15,6 +15,7 @@ from app.services.ingestion.claude_extractor import RecipeExtractionUnavailable
 from app.services.ingestion.pipeline import ingest_from_text, ingest_from_url
 from app.services.insights import generate_recipe_insights
 from app.services.recipes import persist_parsed_recipe, persist_generated_recipe_content
+from app.services.step_titles import fill_missing_step_titles
 from app.services.recommendations import (
     generate_recipe_recommendation,
     generate_recipe_recommendation_batch,
@@ -31,6 +32,17 @@ class IngestRequest(BaseModel):
     text: str | None = None
     # Optional guidance for the extraction, e.g. "only the lamb meatballs".
     instructions: str | None = Field(default=None, max_length=1000)
+
+
+def _with_step_titles(parsed):
+    """Best-effort: label any untitled steps (JSON-LD recipes arrive without
+    titles). A failure here shouldn't fail ingestion -- the steps just show
+    without titles."""
+    try:
+        return fill_missing_step_titles(parsed)
+    except Exception:
+        logger.exception("Step labeling failed for recipe %r", parsed.title)
+        return parsed
 
 
 def _get_recipe_or_404(db: Session, recipe_id: int) -> Recipe:
@@ -61,10 +73,10 @@ def ingest_recipe(
 
     try:
         if payload.url:
-            parsed = ingest_from_url(payload.url, instructions=payload.instructions)
+            parsed = _with_step_titles(ingest_from_url(payload.url, instructions=payload.instructions))
             recipe = persist_parsed_recipe(db, parsed, current_user.id, source_url=payload.url)
         else:
-            parsed = ingest_from_text(payload.text, instructions=payload.instructions)
+            parsed = _with_step_titles(ingest_from_text(payload.text, instructions=payload.instructions))
             recipe = persist_parsed_recipe(db, parsed, current_user.id, raw_source_text=payload.text)
     except RecipeExtractionUnavailable as err:
         # Transient -- the caller should retry rather than see a bare 500.

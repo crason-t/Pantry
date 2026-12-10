@@ -5,10 +5,18 @@ from app.models.ingredient import Ingredient
 from app.models.recipe import Recipe
 from app.models.recipe_insight import RecipeInsight
 from app.models.recipe_tip import RecipeTip
-from app.models.step import Step
+from app.models.step import STEP_TITLE_MAX_LENGTH, Step
 from app.schemas.insight import GeneratedInsights
 from app.schemas.recipe import ParsedRecipe
 
+
+
+def _clean_step_title(title: str | None) -> str | None:
+    """Trim a generated step title and keep it within the column's length."""
+    if title is None:
+        return None
+    title = title.strip().rstrip(".").strip()
+    return title[:STEP_TITLE_MAX_LENGTH] or None
 
 def persist_parsed_recipe(
     db: Session,
@@ -49,7 +57,14 @@ def persist_parsed_recipe(
         )
 
     for position, step in enumerate(parsed.steps):
-        db.add(Step(recipe_id=recipe.id, position=position, instruction=step.instruction))
+        db.add(
+            Step(
+                recipe_id=recipe.id,
+                position=position,
+                title=_clean_step_title(step.title),
+                instruction=step.instruction,
+            )
+        )
 
     db.commit()
     db.refresh(recipe)

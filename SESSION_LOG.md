@@ -2,24 +2,21 @@
 
 ## Current State (as of 2026-12-09)
 
-- **Master:** `4cec906` (PR #51 CI + ingestion tests merged; #52
-  grammar-timeout retry merged).
-- **Pushed, no PR yet:** branch `pantry-31-ingestion-instructions` —
-  #56 (optional ingestion instructions, board PANTRY-31, `in_progress`)
-  and #57 (SANDBOX label in capsules). Open a PR → move PANTRY-31 to
-  `in_review`.
+- **Master:** includes #56 (ingestion instructions), #57 (capsule SANDBOX
+  label) and #58 (step titles, migration `a3c9e1f4b2d7`), all merged
+  straight to master without PRs at Carson's request.
+- **Board:** PANTRY-31 and PANTRY-32 done.
 - **Open PR from another session:** #55 (JSON-LD quantity/unit split,
   branch `worktree-pantry-8-jsonld-qty`). It touches `pipeline.py`, which
-  #56 also changes — expect a small conflict in `ingest_from_url`.
-- **Main checkout on Carson's Mac** is still on the merged
-  `worktree-pantry-testing-ci` branch, with this session's changes
-  uncommitted (they were rebuilt on the new branch from master). Switch it
-  to the new branch: `git stash && git fetch && git switch
-  pantry-31-ingestion-instructions && git stash drop`.
+  #56 also changed, so it needs a small conflict fix before merging.
+- **Main checkout on Carson's Mac** is on `master`. A stash
+  (`pre-sync copy of #56/#57 work`) holds the pre-merge uncommitted copy;
+  it's redundant and safe to drop.
 - **Running locally:** Pantry dev (5173/8000), ticket board (5180/8010),
   capsule-2 (5102/8102) serving the main checkout. Launchers in
   `.pantry-env/` (gitignored): `start-pantry.command`,
-  `start-ticket-tracker.command`, `capsule-2-up.command`.
+  `start-ticket-tracker.command`, `capsule-2-up.command`,
+  `migrate-dev-and-capsule-2.command`.
 - **Dev machine is now Carson's Mac** (`~/Claude/Projects/Pantry`); the
   frontend is Vite + React on 5173.
 - Untracked by design in main checkout: `docs/Carson's Notes.md`,
@@ -32,7 +29,7 @@
 
 ## History
 
-### 2026-12-09 (PANTRY-31 ingestion instructions + capsule SANDBOX label)
+### 2026-12-09 (PANTRY-31 ingestion instructions, capsule SANDBOX label, PANTRY-32 step titles)
 **Did:**
 - #56 / PANTRY-31: optional Instructions field on the ingest page
   (`frontend/src/pages/IngestPage.tsx`) → `instructions` on `POST
@@ -47,16 +44,26 @@
   (`SandboxLabel` in `frontend/src/components/EnvBadge.tsx`).
 - Brought up the dev stack, ticket board and capsule-2 on the Mac via
   double-click launchers in `.pantry-env/`.
+- #58 / PANTRY-32: short bold title on every step ("Sear the
+  meatballs"). `steps.title` column (migration `a3c9e1f4b2d7`);
+  `STEP_TITLE_GUIDANCE` in `backend/app/services/step_titles.py` is shared
+  by the extraction and recommendation prompts; `fill_missing_step_titles`
+  labels JSON-LD recipes with one small Claude call, best-effort, from
+  `routes/recipes.py`. Shown in `RecipeDetailPage.tsx` list view and
+  `StepCard.tsx`. Verified on capsule-2 with Cookwell and a Budget Bytes
+  JSON-LD recipe.
 
 **Decisions:**
 - Instructions aren't persisted on the recipe (no migration).
 - Instructed URL ingestion sends Claude the full page HTML (keeps
   ingredient sub-headings) rather than the JSON-LD.
 - SANDBOX label shows for `capsule-*` only, not Silver (staging).
+- Step labeling for JSON-LD recipes lives in the route, not `pipeline.py`,
+  so the pipeline's JSON-LD path stays LLM-free (as its tests pin down).
 
 **Next:**
-- Open a PR for `pantry-31-ingestion-instructions`; move PANTRY-31 to
-  `in_review`. Rebase whichever of #55 / this branch merges second.
+- Fix #55's conflict with #56 in `pipeline.py`, then merge it.
+- Drop the redundant stash and prune old worktrees (#47).
 
 **Open questions / blockers:**
 - Claude's built-in browser pane can't call a localhost API on another

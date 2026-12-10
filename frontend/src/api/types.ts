@@ -25,6 +25,7 @@ export interface Ingredient {
 export interface RecipeStep {
   id: number;
   position: number;
+  title: string | null;
   instruction: string;
 }
 

@@ -387,6 +387,7 @@ export function RecipeDetailPage() {
             <li className="step-row" key={step.id}>
               <span className="step-number">{index + 1}</span>
               <div className="step-body">
+                {step.title && <p className="step-title">{step.title}</p>}
                 <p className="step-instruction">{step.instruction}</p>
                 {(insightsByStepId.get(step.id) ?? []).map((insight) => (
                   <InsightCallout key={insight.id} insight={insight} />
@@ -401,6 +402,7 @@ export function RecipeDetailPage() {
             <StepCard
               key={step.id}
               index={index}
+              title={step.title}
               instruction={step.instruction}
               insights={insightsByStepId.get(step.id) ?? []}
             />

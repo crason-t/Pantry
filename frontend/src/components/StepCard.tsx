@@ -4,10 +4,12 @@ import { CATEGORY_LABEL } from "./insightCategory";
 
 export function StepCard({
   index,
+  title,
   instruction,
   insights,
 }: {
   index: number;
+  title: string | null;
   instruction: string;
   insights: Recipe["insights"];
 }) {
@@ -35,6 +37,7 @@ export function StepCard({
         <div className="step-card-face step-card-front">
           <div className="step-card-face-scroll">
             <span className="step-number">{index + 1}</span>
+            {title && <p className="step-title">{title}</p>}
             <p className="step-instruction">{instruction}</p>
             <span className="step-card-hint">
               {insights.length > 0 ? "Tap for tips" : "Tap to flip"}
@@ -43,7 +46,10 @@ export function StepCard({
         </div>
         <div className="step-card-face step-card-back">
           <div className="step-card-face-scroll">
-            <span className="step-card-hint">Step {index + 1}</span>
+            <span className="step-card-hint">
+              Step {index + 1}
+              {title ? ` · ${title}` : ""}
+            </span>
             {insights.length > 0 ? (
               insights.map((insight) => (
                 <div className="step-card-tip" key={insight.id} data-category={insight.glossary_term.category}>

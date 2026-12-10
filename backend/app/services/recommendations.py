@@ -3,6 +3,7 @@ from pydantic import BaseModel
 from app.models.recipe import Recipe
 from app.schemas.recipe import ParsedRecipe
 from app.services.claude_client import get_claude_client, get_model
+from app.services.step_titles import STEP_TITLE_GUIDANCE
 
 _TASTE_CONTEXT_TEMPLATE = """You are a thoughtful home-cooking companion. Below are the recipes a user has saved to their personal cookbook -- treat them as a picture of the user's tastes (cuisines, flavors, ingredients, and techniques they gravitate toward).
 
@@ -12,7 +13,9 @@ Saved recipes:
 
 _RECIPE_SHAPE_INSTRUCTIONS = """Write each recipe as a complete, cookable recipe: title, servings, prep/cook/total time (short human strings like '15m' or '1h 30m', or null if not applicable), equipment needed, ingredients, and steps in order. Only set an ingredient's component when the recipe genuinely groups ingredients under sub-headings (e.g. 'Dressing', 'Crust'); otherwise leave component null -- don't invent a grouping.
 
-For each ingredient, split out quantity/unit and also fill in colloquial_quantity: a natural, easy-to-visualize amount using everyday cooking language -- e.g. 'a spoonful', 'a handful', '1 head', '3 cherry tomatoes', 'to taste', 'for searing' -- rather than a precise weight. Use colloquial_quantity for whichever phrasing a home cook would actually picture; quantity/unit should hold the precise measurement (prefer grams or milliliters for solids/liquids when a reasonable conversion is derivable, otherwise the amount as you'd state it). If the ingredient is only ever expressed as a plain count or descriptor with no more precise weight available (e.g. '1 tortilla', '2 eggs', 'to taste'), put that in colloquial_quantity and leave quantity/unit null rather than duplicating it. Always fill in raw_text with the full ingredient line as it would appear in a written recipe."""
+For each ingredient, split out quantity/unit and also fill in colloquial_quantity: a natural, easy-to-visualize amount using everyday cooking language -- e.g. 'a spoonful', 'a handful', '1 head', '3 cherry tomatoes', 'to taste', 'for searing' -- rather than a precise weight. Use colloquial_quantity for whichever phrasing a home cook would actually picture; quantity/unit should hold the precise measurement (prefer grams or milliliters for solids/liquids when a reasonable conversion is derivable, otherwise the amount as you'd state it). If the ingredient is only ever expressed as a plain count or descriptor with no more precise weight available (e.g. '1 tortilla', '2 eggs', 'to taste'), put that in colloquial_quantity and leave quantity/unit null rather than duplicating it. Always fill in raw_text with the full ingredient line as it would appear in a written recipe.
+
+""" + STEP_TITLE_GUIDANCE
 
 _SINGLE_TASK = """Invent ONE new recipe this user is likely to love, given those tastes. It must be complementary to the cookbook -- not a duplicate of, or a trivial variation on, anything already saved."""
 

@@ -4,6 +4,7 @@ import anthropic
 
 from app.schemas.recipe import ParsedRecipe
 from app.services.claude_client import get_claude_client, get_model
+from app.services.step_titles import STEP_TITLE_GUIDANCE
 
 logger = logging.getLogger(__name__)
 
@@ -50,6 +51,8 @@ EXTRACTION_PROMPT = (
     "'2 eggs', 'to taste'), put that in colloquial_quantity and leave "
     "quantity/unit null rather than duplicating it. Always include the "
     "original raw_text.\n\n"
+    + STEP_TITLE_GUIDANCE
+    + "\n\n"
     "If this text is not a recipe, do your best to extract whatever "
     "structure is present.\n\n"
 )
