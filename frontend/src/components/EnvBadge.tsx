@@ -15,3 +15,19 @@ export function EnvBadge() {
     </div>
   );
 }
+
+/**
+ * A large "SANDBOX" label across the top-left of every page in the capsule
+ * test environments, so a throwaway test tab is never mistaken for real
+ * work. Silver (staging) and plain local dev don't show it.
+ */
+export function SandboxLabel() {
+  if (!envName?.startsWith("capsule")) {
+    return null;
+  }
+  return (
+    <div className="sandbox-label" role="note" aria-label={`Sandbox environment: ${envName}`}>
+      SANDBOX
+    </div>
+  );
+}

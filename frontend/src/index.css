@@ -295,3 +295,14 @@ button:focus-visible,
   text-transform: uppercase;
   pointer-events: none;
 }
+
+.sandbox-label {
+  padding: 0.35rem 1.25rem;
+  background: var(--color-accent-600);
+  color: #fff;
+  font-size: 2.25rem;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: 0.12em;
+  text-align: left;
+}
